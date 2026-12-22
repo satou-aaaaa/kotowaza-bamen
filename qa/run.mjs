@@ -358,6 +358,17 @@ try {
     await ctx.close();
   }
 
+  // 2026-12-22 ことわざのボタンが「出る杭は打たれ／る」のように最後の行に1字だけ残っていた：全部のことわざをスマホ幅（390・320）で並べて、最後の行が2字以上あること
+  for (const w of [390, 320]) {
+    const q = await newPage(w); await closeHow(q); await q.click("#go-p"); await q.click('.lv button[data-c="s"]'); await q.waitForSelector("#choices .ch");
+    const orphans = await q.evaluate(() => { const box = document.querySelector("#choices"), src = box.querySelector(".ch"), out = [];
+      for (const y of window.KOTO.D) { const b = src.cloneNode(true); b.firstChild.textContent = y.n; box.appendChild(b);
+        const n = b.firstChild, r = document.createRange(); let tops = [], last = null;
+        for (let i = 0; i < y.n.length; i++) { r.setStart(n, i); r.setEnd(n, i + 1); const c = r.getClientRects()[0]; if (!c) continue; const top = Math.round(c.top); if (top !== last) { tops.push(0); last = top; } tops[tops.length - 1]++; }
+        if (tops.length > 1 && tops[tops.length - 1] < 2) out.push(y.n); b.remove(); }
+      return out; });
+    check(`ことわざのボタンの字：最後の行に1字だけ残らない（幅${w}px・全部のことわざ）`, orphans.length === 0, orphans.slice(0, 6).join(" / ")); await q.close();
+  }
   // スマホ幅でもはみ出さない・押す所は44px以上
   {
     const bad = [], small = [];
